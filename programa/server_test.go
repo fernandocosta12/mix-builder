@@ -21,7 +21,7 @@ func TestTudo(t *testing.T) {
 	}
 	corpo, st := "404", 404
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(st); io.WriteString(w, corpo) }))
-	urlAtualizacao = s.URL
+	urlsAtualizacao = []string{"http://127.0.0.1:1/nada", s.URL}
 	a := novoApp(d)
 	a.atualizar()
 	if a.versao != base {
@@ -63,6 +63,24 @@ func TestTudo(t *testing.T) {
 	}
 	if a.versao != base+9 {
 		t.Fatal("botão não atualizou")
+	}
+	manda := func(o, corpo string) int {
+		q, _ := http.NewRequest("POST", "http://"+endereco+"/instalar", strings.NewReader(corpo))
+		q.Header.Set("Origin", o)
+		r, e := http.DefaultClient.Do(q)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return r.StatusCode
+	}
+	if manda("https://site-ruim.com", pagina(base+20)) != 403 || manda("", pagina(base+20)) != 403 {
+		t.Fatal("aceitou origem estranha")
+	}
+	if manda("http://"+endereco, pagina(base+2)) != 400 || manda("http://"+endereco, "x") != 400 {
+		t.Fatal("aceitou antigo")
+	}
+	if manda("http://"+endereco, pagina(base+12)) != 200 || a.versao != base+12 {
+		t.Fatal("não instalou")
 	}
 	st = 500
 	if r, _ := http.Get("http://" + endereco + "/buscar"); r.StatusCode != 502 {

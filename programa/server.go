@@ -22,10 +22,13 @@ var embutido []byte
 var inicio []byte
 
 var (
-	// arquivo que o programa consulta para se atualizar
-	urlAtualizacao = "https://raw.githubusercontent.com/fernandocosta12/mix-builder/main/app.html"
-	endereco       = "127.0.0.1:47813" // porta fixa: os favoritos dependem do endereço
-	reVersao       = regexp.MustCompile(`<meta name="mix-builder" content="(\d{1,9})">`)
+	// endereços que o programa consulta para se atualizar
+	urlsAtualizacao = []string{
+		"https://raw.githubusercontent.com/fernandocosta12/mix-builder/main/app.html",
+		"https://api.github.com/repos/fernandocosta12/mix-builder/contents/app.html",
+	}
+	endereco = "127.0.0.1:47813" // porta fixa: os favoritos dependem do endereço
+	reVersao = regexp.MustCompile(`<meta name="mix-builder" content="(\d{1,9})">`)
 )
 
 const assinatura = "mix-builder "
@@ -63,36 +66,70 @@ func novoApp(pasta string) *app {
 	return a
 }
 
-// busca a versão publicada; só troca se for válida e mais nova
-func (a *app) atualizar() error {
-	a.upd.Lock()
-	defer a.upd.Unlock()
-	c := http.Client{Timeout: 20 * time.Second}
-	r, err := c.Get(urlAtualizacao)
+// baixa de um endereço, sempre pedindo cópia nova
+func baixar(url string) ([]byte, error) {
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	req, err := http.NewRequest("GET", url+sep+"t="+strconv.FormatInt(time.Now().UnixNano(), 36), nil)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github.raw+json, text/plain, */*")
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("User-Agent", "MixBuilder")
+	c := http.Client{Timeout: 15 * time.Second}
+	r, err := c.Do(req)
+	if err != nil {
+		return nil, err
 	}
 	defer r.Body.Close()
 	if r.StatusCode != 200 {
-		return fmt.Errorf("status %d", r.StatusCode)
+		return nil, fmt.Errorf("resposta %d", r.StatusCode)
 	}
-	b, err := io.ReadAll(io.LimitReader(r.Body, 5_000_001))
-	if err != nil {
-		return err
-	}
+	return io.ReadAll(io.LimitReader(r.Body, 5_000_001))
+}
+
+// troca o app só se o arquivo for válido e mais novo
+func (a *app) instalar(b []byte) bool {
 	v := versaoDe(b)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if v <= a.versao {
-		return nil
+		return false
 	}
 	a.html, a.versao = b, v
+	// guardar é para a próxima abertura; se falhar, a versão nova já vale agora
 	os.MkdirAll(a.pasta, 0o755)
 	tmp := a.arquivo() + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
+	if os.WriteFile(tmp, b, 0o644) == nil && os.Rename(tmp, a.arquivo()) != nil {
+		os.WriteFile(a.arquivo(), b, 0o644)
 	}
-	return os.Rename(tmp, a.arquivo())
+	return true
+}
+
+// procura versão nova; o segundo endereço cobre falha ou cópia antiga do primeiro
+func (a *app) atualizar() error {
+	a.upd.Lock()
+	defer a.upd.Unlock()
+	var erro error
+	ok := false
+	for _, u := range urlsAtualizacao {
+		b, err := baixar(u)
+		if err != nil {
+			erro = err
+			continue
+		}
+		ok = true
+		if a.instalar(b) {
+			return nil
+		}
+	}
+	if ok {
+		return nil
+	}
+	return erro
 }
 
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -121,13 +158,24 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "ok")
 	case "/buscar": // botão "Buscar atualização"
 		if err := a.atualizar(); err != nil {
-			http.Error(w, "sem conexão", http.StatusBadGateway)
+			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
 		a.mu.Lock()
 		v = a.versao
 		a.mu.Unlock()
 		fmt.Fprint(w, assinatura, v)
+	case "/instalar": // a própria janela baixou a versão nova e entrega aqui
+		if r.Method != "POST" || r.Header.Get("Origin") != "http://"+endereco {
+			http.Error(w, "origem", http.StatusForbidden)
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(r.Body, 5_000_001))
+		if err != nil || !a.instalar(b) {
+			http.Error(w, "arquivo inválido ou antigo", http.StatusBadRequest)
+			return
+		}
+		fmt.Fprint(w, "ok")
 	case "/versao":
 		w.Header().Set("Content-Type", "text/plain")
 		fmt.Fprint(w, assinatura, v)
