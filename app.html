@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="mix-builder" content="3">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="mix-builder" content="4">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mix Builder</title>
 <style>
@@ -79,7 +79,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:1
 .cfg{position:fixed;z-index:12;right:12px;top:calc(70px + env(safe-area-inset-top));width:min(300px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0006;padding:16px}.cfg h2{font-size:17px;margin-bottom:8px}.cfg p{font-size:13px;color:var(--mut);margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 #temas{display:grid;grid-template-columns:1fr 1fr;gap:6px}#temas button{display:flex;align-items:center;gap:9px;height:44px;padding:0 10px;border-radius:12px;border:2px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}#temas [aria-checked=true]{border-color:var(--act)}#temas i{width:22px;height:22px;border-radius:50%;border:1px solid #8a93a8;flex:none}
 .vl{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:13.5px;color:var(--mut)}#bus{height:40px;color:var(--act);font-weight:650;font-size:14px;text-align:right}#bus:disabled{color:var(--mut)}#usot{height:40px;color:var(--act);font-weight:650;font-size:14px}
-.priv{position:fixed;z-index:10;left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 34px #0005;padding:12px 12px 12px 18px;display:flex;align-items:center;gap:14px;font-size:14px;flex-wrap:wrap}.priv span:first-child{flex:1 1 240px}.priv button{height:44px;padding:0 14px;border-radius:10px;font-weight:700;color:var(--mut)}.priv #pok{background:var(--act);color:var(--actink)}
 .upd{position:fixed;z-index:9;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--nav);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #0005;white-space:nowrap;font-size:15px}.upd button{height:40px;padding:0 16px;border-radius:10px;background:#ffb02e;color:#2b1c00;font-weight:750}
 .races h2{font-size:16px;padding:8px 12px 6px}.races button{height:52px}.races button .ri{flex:none;width:34px;height:34px;display:grid;place-items:center;font-size:22px;line-height:1}
 .ri>*{grid-area:1/1}.ri img{width:34px;height:34px;object-fit:contain;opacity:0}.ri.ok img{opacity:1}.ri.ok .gem{visibility:hidden}
@@ -117,7 +116,7 @@ body.sheet .panel{transform:none;visibility:visible}.tabs .x{display:block}
 @media(min-width:861px){.scrim,.mtop .m{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<div class="cfg" id="cfg" role="dialog" aria-label="Cor do fundo" hidden><h2>Cor do fundo</h2><div id="temas" role="radiogroup" aria-label="Cor do fundo"></div><p>O app conta o uso com um número sorteado: aberturas, tempo, henchs abertos, etapas e versão. Sem nome nem dado pessoal.</p><button id="usot"></button><div class="vl"><span id="verc"></span><button id="bus" hidden>Buscar atualização</button></div></div><div class="priv" id="priv" role="status" hidden><span>O Mix Builder conta o uso de forma anônima, sem nome nem dados pessoais.</span><span><button id="pno">Desligar</button><button id="pok">Tudo bem</button></span></div><div class="upd" id="upd" role="status" hidden><span>Saiu uma versão nova do app.</span><button id="updb">Atualizar</button></div><div class="cat" id="cat"><header class="top"><h1>Mix <i>Builder</i></h1>
+<div class="cfg" id="cfg" role="dialog" aria-label="Cor do fundo" hidden><h2>Cor do fundo</h2><div id="temas" role="radiogroup" aria-label="Cor do fundo"></div><p>O app conta o uso com um número sorteado: aberturas, tempo, henchs abertos, etapas e versão. Sem nome nem dado pessoal.</p><button id="usot"></button><div class="vl"><span id="verc"></span><button id="bus" hidden>Buscar atualização</button></div></div><div class="upd" id="upd" role="status" hidden><span>Saiu uma versão nova do app.</span><button id="updb">Atualizar</button></div><div class="cat" id="cat"><header class="top"><h1>Mix <i>Builder</i></h1>
 <input class="search" id="q" type="search" placeholder="Buscar hench" aria-label="Buscar hench" autocomplete="off"><button class="cor" aria-label="Cor do fundo" title="Cor do fundo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20c1.700 0 2.500-1.300 2-2.700-.6-1.700.4-3.300 2.300-3.300H18a4 4 0 0 0 4-4C22 6.500 17.500 2 12 2zM6.500 13a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200zM9.500 8.500a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200zm5 0a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200zm3.500 4a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200z"/></svg></button></header>
 <div class="wrap"><nav class="races" id="races" aria-label="Tipos de hench"></nav>
 <section><div class="warn" id="warn" hidden><b>As fotos estão bloqueadas nesta visualização.</b>Baixe este arquivo e abra no Chrome ou no Edge, com internet.</div><p class="count" id="cnt"></p><div class="grid" id="list"></div><p class="note" id="ver"></p></section></div></div>
@@ -351,14 +350,14 @@ U.id=U.id||uid();U.f=U.f||{};U.f.h=U.f.h||{};
 const guarda=()=>{try{localStorage.setItem('mixbuilder-uso',JSON.stringify(U))}catch(e){}};
 function conta(k,h){if(U.off)return;U.f[k]=Math.min(99,(U.f[k]||0)+1);if(h!=null&&(U.f.h[h]||Object.keys(U.f.h).length<50))U.f.h[h]=Math.min(50,(U.f.h[h]||0)+1);guarda()}
 let indo=false;
-async function envia(){if(U.off||indo||!U.ok||!Object.keys(U.f).some(k=>k!=='h'))return;indo=true;const ev=U.f;U.f={h:{}};
+async function envia(){if(U.off||indo||!Object.keys(U.f).some(k=>k!=='h'))return;indo=true;const ev=U.f;U.f={h:{}};
  try{const r=await fetch('https://lethcsvdalofkgstfjti.supabase.co/rest/v1/rpc/mixbuilder_registrar',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:'sb_publishable_IpHLpasmFFlnRkCtiN_E1g_i4Ojz3CS'},body:JSON.stringify({p_id:U.id,p_versao:VER,p_origem:EXE?'exe':'navegador',p_ev:ev})});if(!r.ok)throw 0}
  catch(e){const n=U.f;U.f=ev;for(const k in n)if(k!=='h')U.f[k]=Math.min(99,(U.f[k]||0)+n[k]);for(const h in n.h)U.f.h[h]=Math.min(50,(U.f.h[h]||0)+n.h[h])}
  guarda();indo=false}
 function usoTela(){$('usot').textContent=U.off?'Ligar contagem anônima':'Desligar contagem anônima'}
-const usoSet=off=>{U.off=off;U.ok=true;if(off)U.f={h:{}};guarda();usoTela();$('priv').hidden=true;envia()};
-$('usot').onclick=()=>usoSet(!U.off);$('pok').onclick=()=>usoSet(false);$('pno').onclick=()=>usoSet(true);
-$('priv').hidden=!!U.ok;usoTela();conta('a');
+const usoSet=off=>{U.off=off;if(off)U.f={h:{}};guarda();usoTela();envia()};
+$('usot').onclick=()=>usoSet(!U.off);
+usoTela();conta('a');
 setTimeout(envia,2000);setInterval(()=>{if(!document.hidden)conta('m')},60000);setInterval(envia,300000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)envia()});
 

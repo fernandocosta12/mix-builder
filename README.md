@@ -9,7 +9,7 @@ App com as árvores de mix do Mix Master Online.
 `<meta name="mix-builder" content="N">`. O programa só troca se o número for maior.
 
 Projeto de fã, sem vínculo com o jogo. Fórmulas, mapas e fotos: mixmasterarena.com.
-O app conta o uso de forma anônima, só com a permissão de quem usa.
+O app conta o uso de forma anônima. Dá para desligar no menu da paleta.
 
 **Para gerar o .exe** (precisa do Go), dentro de `programa/`: copie o `app.html` para lá, rode
 `go mod tidy` e `GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o "Mix Builder.exe" .`
