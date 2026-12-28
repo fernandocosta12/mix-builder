@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
 	"golang.org/x/sys/windows"
@@ -15,7 +16,18 @@ func aviso(txt string, estilo uint32) int32 {
 	return r
 }
 
+// identidade própria na barra de tarefas: o Windows passa a usar o ícone da janela,
+// e não um ícone antigo guardado para este arquivo
+func identidade() {
+	id, err := windows.UTF16PtrFromString("Maj.MixBuilder.2")
+	p := windows.NewLazySystemDLL("shell32.dll").NewProc("SetCurrentProcessExplicitAppUserModelID")
+	if err == nil && p.Find() == nil {
+		p.Call(uintptr(unsafe.Pointer(id)))
+	}
+}
+
 func main() {
+	identidade()
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
 		base, _ = os.UserCacheDir()
