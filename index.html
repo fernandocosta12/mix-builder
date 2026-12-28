@@ -90,7 +90,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:1
 .dl{position:fixed;inset:0;z-index:20;background:#0b1020a0;display:grid;place-items:center;padding:16px}.dlb{background:var(--card);border-radius:20px;padding:22px;width:min(460px,100%)}.dlb textarea{width:100%;margin-top:12px;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);padding:10px;font:13px ui-monospace,Consolas,monospace;resize:none;word-break:break-all}.er{color:#e0483a;font-size:14px;min-height:20px}
 .mtop #env{margin:0}
 #cta{order:3;display:flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 10px;border-radius:12px;background:#fff2;color:#fff;font-weight:650;font-size:14.500px;margin-left:auto;flex:none}#cta:hover{background:#fff3}#cta.on svg{color:#ffb02e}#cta+.cor{margin-left:-8px}
-.lb{display:block;font-weight:650;font-size:14px;margin-top:14px}.lb small{font-weight:400;color:var(--mut)}.lb+.cp{margin-top:5px;color:var(--ink)}.lks{display:flex;justify-content:space-between;margin-top:8px}.lk,#ins{height:44px;color:var(--act);font-weight:650;font-size:14px}.avp{font-size:13px;margin-top:10px}.dlb .er{margin-top:8px}.cel{background:var(--soft);border-radius:14px;padding:14px;margin-top:14px}.cel .btn{width:100%;margin-top:8px;background:var(--card)}.cel .cp{margin-top:8px;font-size:14px;padding:0 10px}.pas{padding-left:22px;line-height:1.6;margin:12px 0}.dl{overflow:auto}
+.se{position:relative}.se .cp{padding-right:90px}.se .lk{position:absolute;right:6px;bottom:2px;padding:0 8px}.tr2{width:100%;margin-top:6px}.lb{display:block;font-weight:650;font-size:14px;margin-top:14px}.lb small{font-weight:400;color:var(--mut)}.lb+.cp{margin-top:5px;color:var(--ink)}.lks{display:flex;justify-content:space-between;margin-top:8px}.lk,#ins{height:44px;color:var(--act);font-weight:650;font-size:14px}.avp{font-size:13px;margin-top:10px}.dlb .er{margin-top:8px}.cel{background:var(--soft);border-radius:14px;padding:14px;margin-top:14px}.cel .btn{width:100%;margin-top:8px;background:var(--card)}.cel .cp{margin-top:8px;font-size:14px;padding:0 10px}.pas{padding-left:22px;line-height:1.6;margin:12px 0}.dl{overflow:auto}
 .stage,.mtop,.tools,.abas,.races{-webkit-user-select:none;user-select:none}.stage input{-webkit-user-select:text;user-select:text}
 body.arrasta,body.arrasta *{-webkit-user-select:none!important;user-select:none!important}
 @media(max-width:1080px){.top{flex-wrap:wrap}.top .abas{order:4;width:100%}}
@@ -211,9 +211,6 @@ function build(s){const rec=(i,g,path,anc,d,need)=>{const m=N[i],t={i,g,path,d,n
 const walk=(t,f)=>{f(t);t.kids.forEach(k=>walk(k,f))};
 const fresh=i=>({root:i,lvl:N[i].lv,open:['r'],pick:{},lv:{},done:[]});
 var C=null;
-/* volta do link do e-mail: guarda e tira do endereço antes de qualquer coisa */
-const VOLTA=/[#&](access_token|error_code|error)=/.test(location.hash)?new URLSearchParams(location.hash.slice(1)):null;
-if(VOLTA)try{history.replaceState(null,'',location.pathname)}catch(e){location.hash=''}
 function store(){agenda();try{localStorage.setItem('arvore-mix-3',JSON.stringify(S));return true}catch(e){return false}}
 /* confere os dados salvos, venham do aparelho ou da conta */
 const arvOk=t=>t&&N[t.root]&&/^\w{1,20}$/.test(t.id)&&Number.isFinite(t.lvl)&&Array.isArray(t.open)&&Array.isArray(t.done)&&t.pick&&t.lv;
@@ -474,27 +471,23 @@ async function buscaV(){const b=$('bus');b.disabled=true;b.textContent='Buscando
 $('bus').hidden=!EXE;$('bus').onclick=buscaV;$('verc').textContent='Versão '+VER+' · developed by maj';
 
 
-/* --- conta: login por e-mail e sincronização entre aparelhos --- */
+/* --- conta: usuário e senha, e sincronização entre aparelhos --- */
 const SB='https://lethcsvdalofkgstfjti.supabase.co',SK='sb_publishable_IpHLpasmFFlnRkCtiN_E1g_i4Ojz3CS',SITE='https://fernandocosta12.github.io/mix-builder/',WEB=location.protocol==='https:';
 const CK='mixbuilder-conta',copia=x=>JSON.parse(JSON.stringify(x));
 const canon=x=>Array.isArray(x)?'['+x.map(canon)+']':x&&typeof x==='object'?'{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(x[k]))+'}':JSON.stringify(x),igual=(a,b)=>canon(a)===canon(b);
-/* C = {id,email,at,rt,exp,base}; sem rt = saiu, mas lembra de quem são os dados deste aparelho */
+/* C = {id,nome,tk,base}; sem tk = saiu, mas lembra de quem são os dados deste aparelho */
 const lerC=()=>{try{C=JSON.parse(localStorage.getItem(CK))||null}catch(e){}return C},gravaC=()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}};
 lerC();
-const logado=()=>!!(C&&C.rt);
-let syT=null,syOn=false,syDe=false,syMsg='',pend=null;
-async function api(p,{m='GET',b,at}={}){const a=new AbortController,t=setTimeout(()=>a.abort(),20000);let r,j=null;
- try{r=await fetch(SB+p,{method:m,signal:a.signal,cache:'no-store',headers:{apikey:SK,...(b?{'Content-Type':'application/json'}:{}),...(at?{Authorization:'Bearer '+at}:{})},body:b?JSON.stringify(b):undefined});const x=await r.text();try{j=x?JSON.parse(x):null}catch(e){}}
+const logado=()=>!!(C&&C.tk);
+let syT=null,syOn=false,syDe=false,syMsg='';
+async function api(f,b){const a=new AbortController,t=setTimeout(()=>a.abort(),20000);let r,j=null;
+ try{r=await fetch(SB+'/rest/v1/rpc/mixbuilder_'+f,{method:'POST',signal:a.signal,cache:'no-store',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify(b)});const x=await r.text();try{j=x?JSON.parse(x):null}catch(e){}}
  catch(e){throw Object.assign(Error('rede'),{rede:true})}finally{clearTimeout(t)}
- if(!r.ok)throw Object.assign(Error(j?.msg||j?.message||'erro'),{st:r.status,code:j?.error_code||j?.code||''});return j}
-const ERR={invalid_credentials:'E-mail ou senha não conferem.',email_not_confirmed:'Falta confirmar seu e-mail.',user_already_exists:'Esse e-mail já tem conta. Entre ou recupere a senha.',email_exists:'Esse e-mail já tem conta. Entre ou recupere a senha.',weak_password:'Senha fraca. Use pelo menos 8 caracteres, com letras e números.',same_password:'A senha nova precisa ser diferente da atual.',email_address_invalid:'Esse e-mail não parece válido.',validation_failed:'Confira o e-mail e a senha.',over_email_send_rate_limit:'Muitos e-mails enviados agora. Espere alguns minutos e tente de novo.',over_request_rate_limit:'Muitas tentativas. Espere alguns minutos.',email_address_not_authorized:'O envio de e-mails do app ainda não está ligado. Avise o maj.',signup_disabled:'O cadastro está desligado no momento.',otp_expired:'Esse link venceu ou já foi usado. Peça outro.'};
+ if(!r.ok)throw Object.assign(Error('erro'),{code:''});if(j&&j.erro)throw Object.assign(Error(j.erro),{code:j.erro});return j}
+const ERR={nao_confere:'Usuário ou senha não conferem.',existe:'Esse usuário já existe. Escolha outro, ou entre se for o seu.',usuario:'O usuário precisa ter de 3 a 20 letras ou números, sem espaço nem acento.',senha:'A senha precisa ter pelo menos 6 caracteres.',travado:'Muitas tentativas erradas. Espere 10 minutos.',muitas:'Muitas contas criadas agora. Tente daqui a pouco.'};
 const erroT=e=>e.rede?'Sem conexão. Confira a internet.':ERR[e.code]||'Não deu certo agora. Tente de novo em instantes.';
-const trava=f=>navigator.locks?navigator.locks.request('mixbuilder-conta',f):f();
-const sessao=(j,u)=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000,id:u.id,email:u.email});
-async function token(){if(!logado())throw Object.assign(Error('sair'),{sair:true});if(C.exp-Date.now()>60000)return C.at;
- return trava(async()=>{lerC();if(!logado())throw Object.assign(Error('sair'),{sair:true});if(C.exp-Date.now()>60000)return C.at;
-  try{const j=await api('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:C.rt}});Object.assign(C,sessao(j,j.user||C));gravaC();return C.at}
-  catch(e){if(e.st>=400&&e.st<500&&e.st!==429){delete C.at;delete C.rt;gravaC();contaBt();avisa('Sua conta saiu deste aparelho. Entre de novo para sincronizar.');throw Object.assign(Error('sair'),{sair:true})}throw e}})}
+/* chamada com a conta aberta; se ela foi encerrada, avisa e mantém os dados no aparelho */
+async function minha(f,b={}){const tk=C.tk;try{return await api(f,{p_token:tk,...b})}catch(e){if(e.code==='sessao'){if(C&&C.tk===tk){delete C.tk;gravaC();contaBt();avisa('Sua conta saiu deste aparelho. Entre de novo para sincronizar.')}e.sair=true}throw e}}
 
 /* junta o que mudou aqui (l) com o que mudou na conta (r), a partir do último ponto em comum (b) */
 function junta(b,l,r){if(!r)return copia(l);const novo=!b;b=b||{trees:[],bau:[]};const o={};
@@ -515,11 +508,11 @@ function telaS(antes){races();list();if(aba!=='h')tool();
  if(cur&&cur.id){const t=S.trees.find(t=>t.id===cur.id);if(t){cur=t;if(canon(t)!==antes){sel='r';draw();bar()}}else{cur=copia(cur);delete cur.id;bar()}}}
 function agenda(ms=1500){if(!logado())return;clearTimeout(syT);syT=setTimeout(sinc,ms)}
 async function sinc(){if(!logado())return false;if(syOn){syDe=true;return false}syOn=true;clearTimeout(syT);let ok=false;
- try{for(let n=0;n<4&&!ok;n++){const dono=C.id,at=await token(),q=(await api('/rest/v1/mixbuilder_contas?select=dados,rev',{at}))[0];if(!logado()||C.id!==dono)break;
-   const r=q?limpa(q.dados):null,l=copia(S),J=junta(C.base,l,r);
+ try{for(let n=0;n<4&&!ok;n++){const dono=C.id,q=await minha('ler');if(!logado()||C.id!==dono)break;
+   const r=q.dados?limpa(q.dados):null,l=copia(S),J=junta(C.base,l,r);
    if(!igual(J,l)){if(digitando()){agenda(4000);break}aplica(copia(J))}
    if(r&&igual(J,r)){C.base=J;ok=true}
-   else{const v=await api('/rest/v1/rpc/mixbuilder_salvar',{m:'POST',at,b:{p_dados:J,p_rev:q?q.rev:0}});if(!logado()||C.id!==dono)break;if(v>0){C.base=J;ok=true}}
+   else{const v=(await minha('gravar',{p_dados:J,p_rev:q.rev})).rev;if(!logado()||C.id!==dono)break;if(v>0){C.base=J;ok=true}}
    if(ok){gravaC();syMsg='Sincronizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}}}
  catch(e){if(!e.sair){syMsg=e.rede?'Sem internet. Sincroniza quando voltar.':'Não consegui sincronizar agora. Tento de novo sozinho.';agenda(60000)}}
  syOn=false;if(syDe){syDe=false;agenda(800)}if($('syn'))$('syn').textContent=syMsg;return ok}
@@ -529,58 +522,30 @@ addEventListener('storage',e=>{if(e.key===CK){const a=logado();lerC();if(a!==log
 document.addEventListener('visibilitychange',()=>{if(!logado())return;if(document.hidden){if(!igual(S,C.base))sinc()}else agenda(300)});
 addEventListener('online',()=>agenda(500));setInterval(()=>{if(!document.hidden)agenda(0)},120000);
 
-async function entrou(j){const s=sessao(j,j.user),mesmo=C&&C.id===s.id;
+async function entrou(j){const mesmo=C&&C.id===j.id;
  /* os dados daqui são de outra conta: não mistura */
  if(C&&C.id&&!mesmo)aplica(limpa({trees:[]}));
- C={...s,base:mesmo?C.base:null};gravaC();pend=null;contaBt();const ok=await sinc();return ok}
-const entrarCom=(email,password)=>api('/auth/v1/token?grant_type=password',{m:'POST',b:{email,password}}).then(entrou);
+ C={id:j.id,nome:j.usuario,tk:j.token,base:mesmo?C.base:null};gravaC();contaBt();return sinc()}
 
 /* telas */
 const cx=(t,h)=>{dlg(`<h2>${t}</h2>${h}`);$('dlb').setAttribute('aria-label',t)};
-const campos=(novo,email='')=>`<label class="lb" for="cem">E-mail</label><input class="cp" id="cem" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(email)}">`+(novo==null?'':`<label class="lb" for="cse">Senha${novo?' <small>(8 ou mais caracteres)</small>':''}</label><input class="cp" id="cse" type="password" name="password" autocomplete="${novo?'new-password':'current-password'}" minlength="${novo?8:1}" required>`);
 const er='<p class="er" id="cer" role="alert"></p>';
-function liga(f){$('cfo').onsubmit=async e=>{e.preventDefault();const b=$('cok'),t=b.textContent;b.disabled=true;b.textContent='Um instante…';$('cer').textContent='';
-  try{await f($('cem')?.value.trim().toLowerCase(),$('cse')?.value)}catch(x){if($('cer'))$('cer').textContent=erroT(x)}if(b.isConnected){b.disabled=false;b.textContent=t}};
- const i=$('dlb').querySelector('input:not([value]),input[value=""]')||$('dlb').querySelector('input');if(i)i.focus()}
-const lk=(id,t)=>`<button type="button" class="lk" id="${id}">${t}</button>`;
-function telaEntrar(email='',aviso=''){cx('Entrar na conta',`<p class="sub">${aviso||'Seus favoritos, baú, time e níveis iguais no PC e no celular.'}</p><form id="cfo">${campos(false,email)}${er}<div class="acts"><button type="button" class="btn" data-f>Cancelar</button><button class="btn p" id="cok">Entrar</button></div></form><div class="lks">${lk('cri','Criar conta')}${lk('esq','Esqueci a senha')}</div>`);
- liga(async(m,s)=>{try{await entrarCom(m,s);dlg('');toast('Você entrou. Seus dados estão na conta.')}catch(x){if(x.code==='email_not_confirmed'){pend={m,s};telaConfirma();return}throw x}});
- $('cri').onclick=()=>telaCriar($('cem').value);$('esq').onclick=()=>telaEsqueci($('cem').value)}
-function telaCriar(email=''){cx('Criar conta',`<p class="sub">Você vai receber um e-mail para confirmar. O que já está salvo aqui vai junto para a conta.</p><form id="cfo">${campos(true,email)}<p class="sub avp">Guardamos seu e-mail e o que você salvar no app.</p>${er}<div class="acts"><button type="button" class="btn" data-f>Cancelar</button><button class="btn p" id="cok">Criar conta</button></div></form><div class="lks">${lk('jat','Já tenho conta')}</div>`);
- liga(async(m,s)=>{const j=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(SITE),{m:'POST',b:{email:m,password:s,data:{app:'mix-builder'}}});
-  if(j.access_token){await entrou(j);dlg('');toast('Conta criada.');return}
-  if(j.identities&&!j.identities.length)throw{code:'user_already_exists'};pend={m,s};telaConfirma()});
- $('jat').onclick=()=>telaEntrar($('cem').value)}
-function telaConfirma(){cx('Confirme seu e-mail',`<p class="sub">Mandamos um link para <b>${esc(pend.m)}</b>. Toque nele e volte aqui. Se não achar, olhe no spam.</p>${er}<div class="acts"><button class="btn" id="dnv">Enviar de novo</button><button class="btn p" id="jac">Já confirmei</button></div>`);
- $('dnv').onclick=async()=>{const b=$('dnv');b.disabled=true;try{await api('/auth/v1/resend?redirect_to='+encodeURIComponent(SITE),{m:'POST',b:{type:'signup',email:pend.m}});if($('cer'))$('cer').textContent='Enviado de novo.'}catch(x){if($('cer'))$('cer').textContent=erroT(x)}setTimeout(()=>b.disabled=false,30000)};
- $('jac').onclick=()=>jaConf(true)}
-let conf=false;async function jaConf(fala){if(!pend||conf)return;conf=true;const b=$('jac');if(b)b.disabled=true;
- try{await entrarCom(pend.m,pend.s);dlg('');toast('E-mail confirmado. Você entrou.')}catch(x){if(fala&&$('cer'))$('cer').textContent=x.code==='email_not_confirmed'?'Ainda não está confirmado. Toque no link do e-mail primeiro.':erroT(x)}
- conf=false;if(b)b.disabled=false}
-addEventListener('focus',()=>{if(pend&&$('jac')&&!$('dl').hidden)jaConf(false)});
-function telaEsqueci(email=''){cx('Recuperar senha',`<p class="sub">Você recebe um link para criar outra senha.</p><form id="cfo">${campos(null,email)}${er}<div class="acts"><button type="button" class="btn" id="vol">Voltar</button><button class="btn p" id="cok">Enviar link</button></div></form>`);
- liga(async m=>{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(SITE),{m:'POST',b:{email:m}});cx('Olhe seu e-mail',`<p class="sub">Se <b>${esc(m)}</b> tiver conta, o link chega em instantes. Olhe também no spam. Depois de trocar a senha, volte e entre.</p><div class="acts"><button class="btn p" id="ok2">Entrar</button></div>`);$('ok2').onclick=()=>telaEntrar(m)});
- $('vol').onclick=()=>telaEntrar($('cem').value)}
-function telaNova(j,u){cx('Criar nova senha',`<p class="sub">Conta: <b>${esc(u.email)}</b></p><form id="cfo"><input type="email" name="email" autocomplete="username" value="${esc(u.email)}" hidden><label class="lb" for="cse">Nova senha <small>(8 ou mais caracteres)</small></label><input class="cp" id="cse" type="password" autocomplete="new-password" minlength="8" required>${er}<div class="acts"><button class="btn p" id="cok">Salvar e entrar</button></div></form>`);
- liga(async(m,s)=>{await api('/auth/v1/user',{m:'PUT',at:j.access_token,b:{password:s}});await entrou({...j,user:u});dlg('');toast('Senha trocada. Você entrou.')});$('cse').focus()}
-function telaConta(){cx('Minha conta',`<p class="sub"><b>${esc(C.email)}</b></p><p class="sub" id="syn" role="status">${syMsg||'Sincronizando…'}</p><div class="cel"><b>Usar no celular ou em outro PC</b><p class="sub">Abra este endereço e entre com a mesma conta.</p><input class="cp" id="lin" readonly aria-label="Endereço do app" value="${SITE.slice(8)}"><button class="btn" id="cli">Copiar endereço</button></div>${er}<div class="acts"><button class="btn" id="sai">Sair</button><button class="btn" id="sag">Sincronizar</button><button class="btn p" data-f>Fechar</button></div>`);
+function telaEntrar(novo=false,nome=C?.nome||''){cx(novo?'Criar conta':'Entrar na conta',`<p class="sub">${novo?'Escolha um usuário e uma senha. O que já está salvo aqui vai junto.':'Seus favoritos, baú, time e níveis iguais no PC e no celular.'}</p><form id="cfo"><label class="lb" for="cus">Usuário</label><input class="cp" id="cus" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required value="${esc(nome)}"><label class="lb" for="cse">Senha${novo?' <small>(6 ou mais caracteres)</small>':''}</label><div class="se"><input class="cp" id="cse" name="password" type="password" autocomplete="${novo?'new':'current'}-password" maxlength="60" required><button type="button" class="lk" id="ver2">Mostrar</button></div>${novo?'<p class="sub avp">Guarde bem a senha: não pedimos e-mail, então não dá para recuperar sozinho.</p>':''}<p class="er" id="cer" role="alert"></p><div class="acts"><button type="button" class="btn" data-f>Cancelar</button><button class="btn p" id="cok">${novo?'Criar conta':'Entrar'}</button></div></form><button type="button" class="lk tr2" id="tro">${novo?'Já tenho conta':'Criar conta'}</button>`);
+ $('ver2').onclick=()=>{const v=$('cse').type==='password';$('cse').type=v?'text':'password';$('ver2').textContent=v?'Esconder':'Mostrar'};
+ $('tro').onclick=()=>telaEntrar(!novo,$('cus').value);
+ $('cfo').onsubmit=async e=>{e.preventDefault();const b=$('cok'),t=b.textContent;b.disabled=true;b.textContent='Um instante…';$('cer').textContent='';
+  try{await entrou(await api(novo?'criar':'entrar',{p_usuario:$('cus').value,p_senha:$('cse').value}));dlg('');toast(novo?'Conta criada. Você já entrou.':'Você entrou.')}
+  catch(x){if($('cer'))$('cer').textContent=erroT(x);b.disabled=false;b.textContent=t}};
+ $(nome?'cse':'cus').focus()}
+function telaConta(){cx('Minha conta',`<p class="sub"><b>${esc(C.nome)}</b></p><p class="sub" id="syn" role="status">${syMsg||'Sincronizando…'}</p><div class="cel"><b>Usar no celular ou em outro PC</b><p class="sub">Abra este endereço e entre com o mesmo usuário.</p><input class="cp" id="lin" readonly aria-label="Endereço do app" value="${SITE.slice(8)}"><button class="btn" id="cli">Copiar endereço</button></div>${er}<div class="acts"><button class="btn" id="sai">Sair</button><button class="btn" id="sag">Sincronizar</button><button class="btn p" data-f>Fechar</button></div>`);
  $('cli').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(SITE);ok=true}catch(e){$('lin').select();try{ok=document.execCommand('copy')}catch(e){}}$('cli').textContent=ok?'Copiado!':'Selecione e copie'};
  $('sag').onclick=async()=>{$('sag').disabled=true;await sinc();if($('sag'))$('sag').disabled=false};
  $('sai').onclick=async()=>{const b=$('sai');b.disabled=true;b.textContent='Saindo…';if(!await sinc()&&logado()&&!igual(S,C.base)){b.disabled=false;b.textContent='Sair';$('cer').textContent='Há mudanças que ainda não foram para a conta. Confira a internet e tente de novo.';return}
-  const at=C&&C.at;C=null;try{localStorage.removeItem(CK)}catch(e){}if(at)api('/auth/v1/logout?scope=local',{m:'POST',at}).catch(()=>{});home();hash('');aplica(limpa({trees:[]}));syMsg='';contaBt();dlg('');toast('Você saiu. Seus dados continuam guardados na conta.')};
+  const tk=C&&C.tk;C=null;try{localStorage.removeItem(CK)}catch(e){}if(tk)api('sair',{p_token:tk}).catch(()=>{});home();hash('');aplica(limpa({trees:[]}));syMsg='';contaBt();dlg('');toast('Você saiu. Seus dados continuam guardados na conta.')};
  agenda(0)}
 function contaBt(){const b=$('cta');b.classList.toggle('on',logado());b.lastElementChild.textContent=logado()?'Conta':'Entrar';b.setAttribute('aria-label',logado()?'Minha conta':'Entrar ou criar conta')}
-$('cta').onclick=()=>logado()?telaConta():pend?telaConfirma():telaEntrar(C?.email||'');
+$('cta').onclick=()=>logado()?telaConta():telaEntrar();
 contaBt();if(logado())agenda(200);
-
-/* volta do link do e-mail */
-(async()=>{if(!VOLTA)return;const h=VOLTA;
- if(h.get('error_code')||h.get('error')){telaEntrar('',erroT({code:h.get('error_code')||'otp_expired'}));return}
- const j={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')};
- try{const u=await api('/auth/v1/user',{at:j.access_token});if(h.get('type')==='recovery'){telaNova(j,u);return}
-  cx('E-mail confirmado',`<p class="sub">A conta <b>${esc(u.email)}</b> está pronta. Se você criou no programa do PC ou no app do celular, já pode voltar lá.</p><div class="acts"><button class="btn" data-f>Agora não</button><button class="btn p" id="ent">Entrar aqui também</button></div>`);
-  $('ent').onclick=async()=>{$('ent').disabled=true;await entrou({...j,user:u});dlg('');toast('Você entrou.')}}
- catch(e){telaEntrar('',erroT(e))}})();
 
 /* instalar no celular (só no site) */
 const INST=matchMedia('(display-mode:standalone)').matches||navigator.standalone;let ped=null;
