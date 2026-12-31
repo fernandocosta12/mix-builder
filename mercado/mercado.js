@@ -1,7 +1,7 @@
 'use strict';
 const SB='https://lethcsvdalofkgstfjti.supabase.co',SK='sb_publishable_IpHLpasmFFlnRkCtiN_E1g_i4Ojz3CS';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const ABAS=[['op','Baratos'],['nv','Novos'],['pr','Preços'],['av','Avisos']],GR=[['','Todos'],['cores','Cores'],['equip','Equipamentos'],['mix','Mix'],['skins','Skins'],['outros','Outros']],CT=['','Powerful','Nimble','Agile','Lucky','Elemental'];
+const ABAS=[['op','Baratos'],['nv','Novos'],['pr','Preços'],['de','Procura'],['av','Avisos']],GR=[['','Todos'],['cores','Cores'],['equip','Equipamentos'],['mix','Mix'],['skins','Skins'],['outros','Outros']],CT=['','Powerful','Nimble','Agile','Lucky','Elemental'];
 const guarda={get(k,d){try{return localStorage.getItem('mm-'+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem('mm-'+k,v)}catch(e){}}};
 let D=null,V=null,aba=guarda.get('aba','op'),moeda=+guarda.get('moeda','2'),grupo='',lim=60,ord=guarda.get('o-pr','n,-1').split(',');ord[1]=+ord[1]||-1;
 if(!ABAS.some(a=>a[0]===aba))aba='op';if(moeda!==1)moeda=2;
@@ -21,8 +21,21 @@ function calcula(j){const G=new Map,hoje=j.agora;
   /* tendência: média dos últimos dias (até 3) contra os anteriores (até 7) */
   const nd=x.dias.length,k=Math.min(3,nd>>1),r=x.dias.slice(nd-k),p=x.dias.slice(Math.max(0,nd-k-7),nd-k),mm=l=>l.reduce((a,d)=>a+d.me,0)/l.length;x.te=k&&x.n?mm(r)/mm(p)-1:null;
   x.mi30=Math.min(...x.dias.slice(-30).map(d=>d.mi));x.ma30=Math.max(...x.dias.slice(-30).map(d=>d.ma))}
+ procura(j,A,G);
  for(const a of A)if(!a.saiu)avalia(a,G.get(a.ch+'|'+a.m));
  return{A,G}}
+/* procura: o que saiu em até 7 dias contra o que está à venda.
+   Conta: unidade vendida de um lote (certeza) e anúncio que sumiu. Não conta: anúncio velho (deve ter vencido) nem o que voltou igual em até 2 h (só foi reanunciado) */
+function procura(j,A,G){const hoje=j.agora,W=Math.min(7,Math.max(0,(hoje-(j.desde||hoje))/86400)),porCh=new Map;for(const a of A)porCh.has(a.ch)?porCh.get(a.ch).push(a):porCh.set(a.ch,[a]);
+ for(const x of G.values())x.ev=[];
+ for(const a of A){if(!a.saiu||hoje-a.saiu>7*86400||a.saiu-a.criado>28*86400)continue;
+  if((a.core||a.qtd>1)&&porCh.get(a.ch).some(b=>b!==a&&b.nivel===a.nivel&&b.cresc===a.cresc&&b.qtd===a.qtd&&b.criado>=a.saiu-1200&&b.criado<=a.saiu+7200))continue;
+  G.get(a.ch+'|'+a.m).ev.push({t:a.saiu,un:a.un,q:a.qtd,h:(a.saiu-a.criado)/3600})}
+ for(const[ch,m,,q,un,t]of j.parciais||[])G.get(ch+'|'+m)?.ev.push({t,un,q});
+ for(const x of G.values()){const e=x.ev,n=e.length,h=e.filter(v=>v.h!=null).map(v=>v.h);x.W=W;x.sq=e.reduce((s,v)=>s+v.q,0);x.su=medi(e.map(v=>v.un));x.sh=h.length?medi(h):null;
+  /* dias que o estoque à venda dura no ritmo atual */
+  x.dura=n&&W?x.n/(n/W):Infinity;x.pc=W<1?null:n>=3&&x.dura<=3?3:W<3&&!n?null:n&&x.dura<=12?2:W>=3?1:null}}
+const PC={3:['Procura alta','bom'],2:['Procura média','mt'],1:['Procura baixa','ruim']},emD=x=>x.W<1?'desde o começo da coleta':x.W<2?'em 1 dia':`em ${Math.floor(x.W)} dias`,horas=h=>h<1?'menos de 1 h':h<48?Math.round(h)+' h':Math.round(h/24)+' dias';
 /* compara com a média dos outros iguais (ativos e os que saíram em 14 dias); core só com nível parecido; preço absurdo não entra na média.
    A mesma conta existe no banco (mercado.desconto), que decide as notificações */
 function avalia(a,x){const p=[...x.on,...x.off].filter(b=>b!==a&&(!a.core||Math.abs(b.nivel-a.nivel)<=5)).map(b=>b.un);if(p.length<2)return;
@@ -39,7 +52,7 @@ const det=a=>[a.core?'Nv '+a.nivel:'',a.core?CT[a.cresc]||'':'',a.qtd>1?nf(a.qtd
 const passa=x=>x.m===moeda&&(!grupo||x.g===grupo)&&V.q.every(p=>x.busca.includes(p));
 const limpa=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'');
 const vazio=(t,s)=>`<div class="ls"><div class="vz"><b>${t}</b>${s}</div></div>`;
-const cartao=a=>{const b=a.d>=.05,c=a.sel?.[1]==='av';return`<button class="li" data-k="${esc(a.ch+'|'+a.m)}">${foto(a)}<span class="nm"><b>${nome(a)}</b><small>${[det(a),ha(a.criado)].filter(Boolean).map(t=>`<span class="nw">${t}</span>`).join(' ')}</small>${c?'<small class="av">Preço muito estranho, confira</small>':''}</span><span class="pr"><b>${val(a.un)}${a.qtd>1?'<i> cada</i>':''}</b>${b?`<small><em class="${a.d>=.2?'de':'de fr'}">−${pct(Math.min(a.d,.99))}</em> média ${curto(a.ref)}</small>`:''}</span></button>`};
+const cartao=a=>{const b=a.d>=.05,c=a.sel?.[1]==='av';return`<button class="li" data-k="${esc(a.ch+'|'+a.m)}">${foto(a)}<span class="nm"><b>${nome(a)}</b><small>${[det(a),ha(a.criado)].filter(Boolean).map(t=>`<span class="nw">${t}</span>`).join(' ')}</small>${V.G.get(a.ch+'|'+a.m)?.pc===3?'<small class="bom">Procura alta</small>':''}${c?'<small class="av">Preço muito estranho, confira</small>':''}</span><span class="pr"><b>${val(a.un)}${a.qtd>1?'<i> cada</i>':''}</b>${b?`<small><em class="${a.d>=.2?'de':'de fr'}">−${pct(Math.min(a.d,.99))}</em> média ${curto(a.ref)}</small>`:''}</span></button>`};
 const lista=(L,f)=>`<div class="ls gr">${L.slice(0,lim).map(f).join('')}${L.length>lim?`<button class="mais" id="mais">Mostrar mais (${L.length-lim})</button>`:''}</div>`;
 function pinta(){if(!V)return;V.q=limpa($('q').value).split(' ').filter(Boolean);
  $('nav').innerHTML=ABAS.map(([k,t])=>`<button role="tab" data-a="${k}" aria-selected="${aba===k}">${t}</button>`).join('');
@@ -49,8 +62,9 @@ function pinta(){if(!V)return;V.q=limpa($('q').value).split(' ').filter(Boolean)
  if(ORD[aba]){const o=ordem(),l=ORD[aba];$('ord').innerHTML=l.map(([k,t])=>`<option value="${k}"${k===o?' selected':''}>${t}</option>`).join('')+(l.some(x=>x[0]===o)?'':'<option selected value="">Outra ordem</option>')}
  const on=V.A.filter(a=>!a.saiu),c=D.cotacao,u=c[c.length-1];
  $('res').innerHTML=[`<b>${nf(on.length)}</b> anúncios`,`<b>${nf(on.filter(a=>D.agora-a.criado<86400).length)}</b> novos hoje`,u?`1 Cash = <b>${nf(u[1],0)}</b> GP`:'',D.ate&&D.ate-D.agora<5*86400?`<b class="av">Seu acesso vence ${D.ate-D.agora<86400?'em menos de 1 dia':'em '+Math.ceil((D.ate-D.agora)/86400)+' dias'}</b>`:''].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
- document.querySelector('.fil').hidden=aba==='av';if(aba==='av'&&$('ct').contains(document.activeElement)&&document.activeElement.matches('input,select'))return;$('ct').innerHTML={op,pr,nv,av}[aba]();if(aba==='av')avLiga()}
+ document.querySelector('.fil').hidden=aba==='av';if(aba==='av'&&$('ct').contains(document.activeElement)&&document.activeElement.matches('input,select'))return;$('ct').innerHTML={op,pr,nv,de,av}[aba]();if(aba==='av')avLiga()}
 const ORD={op:[['d','Maior desconto'],['mi','Menor preço'],['ma','Maior preço'],['no','Mais novos']],nv:[['no','Mais novos'],['d','Maior desconto'],['mi','Menor preço'],['ma','Maior preço']],
+ de:[['ev','Mais negociados'],['al','Procura mais alta'],['ba','Procura mais baixa'],['un','Mais unidades']],
  pr:[['n,-1','Mais anunciados'],['mi,1','Menor preço'],['ma,-1','Maior preço'],['te,1','Maior queda'],['te,-1','Maior alta'],['nome,1','De A a Z']]};
 const ordem=()=>{if(aba==='pr')return ord.join();const o=guarda.get('o-'+aba,'');return ORD[aba]?.some(x=>x[0]===o)?o:ORD[aba]?.[0][0]};
 const por=(L,o=ordem())=>L.sort({d:(a,b)=>(b.d??-9)-(a.d??-9),mi:(a,b)=>a.un-b.un,ma:(a,b)=>b.un-a.un,no:(a,b)=>b.criado-a.criado}[o]);
@@ -60,6 +74,11 @@ const COL=[['nome','Item'],['n','Anúncios'],['q','Quantidade','so'],['mi','Mín
 const tend=t=>t==null?'<span class="mt">—</span>':Math.abs(t)<.03?'<span class="mt">preço estável</span>':`<span class="${t>0?'bom':'ruim'}">${t>0?'▲':'▼'} ${pct(t)}</span>`;
 function pr(){const[k,s]=ord,L=[...V.G.values()].filter(x=>x.n&&passa(x)).sort((a,b)=>k==='nome'?a.nome.localeCompare(b.nome)*s:(a[k]==null)-(b[k]==null)||(a[k]-b[k])*s||b.n-a.n);
  return(k==='te'&&L.length&&L.every(x=>x.te==null)?'<p class="nt">Quedas e altas aparecem a partir do segundo dia de coleta.</p>':'')+(L.length?`<table class="tb"><thead><tr>${COL.map(([c,t])=>`<th${ord[0]===c?` aria-sort="${ord[1]>0?'ascending':'descending'}"`:''}><button data-o="${c}">${t}${ord[0]===c?ord[1]>0?' ↑':' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${L.slice(0,lim).map(x=>`<tr data-k="${esc(x.k)}"><td><button class="no">${foto(x)}<span>${nome(x)}${x.te==null?'':`<small class="cel">${tend(x.te)}</small>`}</span></button></td><td data-r="Anúncios">${x.n}</td><td class="so">${nf(x.q)}</td><td data-r="Mínimo">${val(x.mi)}</td><td data-r="Média">${val(x.me)}</td><td data-r="Máximo">${val(x.ma)}</td><td class="so">${tend(x.te)}</td></tr>`).join('')}</tbody></table>${L.length>lim?`<button class="mais" id="mais">Mostrar mais (${L.length-lim})</button>`:''}<p class="nt">Preço por unidade. Toque em um item para ver o gráfico.</p>`:vazio('Nenhum item encontrado','Mude a busca, a moeda ou a categoria.'))}
+function de(){const o=ordem(),f={ev:(a,b)=>b.ev.length-a.ev.length||a.dura-b.dura,un:(a,b)=>b.sq-a.sq,al:(a,b)=>(b.pc||0)-(a.pc||0)||a.dura-b.dura||b.ev.length-a.ev.length,ba:(a,b)=>(a.pc||9)-(b.pc||9)||a.ev.length-b.ev.length||b.n-a.n}[o];
+ const T=[...V.G.values()],L=T.filter(x=>passa(x)&&(x.ev.length||o==='ba'&&x.pc&&x.n)).sort(f),W=T[0]?.W??0,d=new Date((D.desde||D.agora)*1000);
+ return(W<3?`<p class="cx av3">Coletando desde ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. ${W<1?'A procura alta aparece depois de 1 dia e a baixa, depois de 3.':'A procura baixa aparece depois de 3 dias.'}</p>`:'')
+ +(L.length?`<div class="ls gr">${L.slice(0,lim).map(x=>`<button class="li" data-k="${esc(x.k)}">${foto(x)}<span class="nm"><b>${nome(x)}</b><small>${x.ev.length?`${nf(x.ev.length)} negócio${x.ev.length>1?'s':''}${x.sq>x.ev.length?`, ${nf(x.sq)} un.`:''}`:'Nenhum negócio'}</small><small>${x.n?`${x.n} à venda`:'nenhum à venda'}</small></span><span class="pr">${x.pc?`<em class="pcq p${x.pc}">${PC[x.pc][0]}</em>`:''}${x.ev.length?`<small>saiu por ${val(x.su)}</small>${x.sh==null?'':`<small>em ${horas(x.sh)}</small>`}`:''}</span></button>`).join('')}${L.length>lim?`<button class="mais" id="mais">Mostrar mais (${L.length-lim})</button>`:''}</div>`:vazio('Nenhum negócio ainda','Os itens aparecem aqui conforme saem do mercado.'))
+ +'<p class="nt">É uma estimativa. Venda por unidade é certa; anúncio que sumiu pode ter sido vendido ou retirado, o jogo não informa. Não contam os muito antigos nem os que voltaram iguais em até 2 horas.</p>'}
 function nv(){const L=por(V.A.filter(a=>!a.saiu&&passa(a)));return L.length?lista(L,cartao):vazio('Nenhum anúncio aqui','Mude a busca, a moeda ou a categoria.')}
 
 /* detalhe com gráfico: faixa mínimo–máximo e linha da média por dia */
@@ -72,11 +91,12 @@ function abre(k){const x=V.G.get(k);if(!x)return;const L=x.on.slice().sort((a,b)
  $('dg').innerHTML=`<div class="dc"><div class="dt">${foto(x)}<div><h2>${nome(x)}</h2><small class="mt">${x.n} anúncio${x.n===1?'':'s'}${x.q>x.n?`, ${nf(x.q)} unidades`:''}</small></div><button class="x" id="fx" aria-label="Fechar">×</button></div>
  ${x.n?`<div class="es"><span>Mínimo<b>${val(x.mi,x.m)}</b></span><span>Média<b>${val(x.me,x.m)}</b></span><span>Máximo<b>${val(x.ma,x.m)}</b></span></div>`:''}
  <p>${x.te==null?'A tendência aparece a partir do segundo dia de coleta.':`Tendência: ${tend(x.te)} nos últimos dias.`}${pos==null?'':pos<=.2?' O menor preço de hoje está <b class="bom">perto do mais baixo em 30 dias</b>.':pos>=.7?' O menor preço de hoje está <b class="ruim">alto para os últimos 30 dias</b>.':''}</p>
- <button class="bt" id="avi">Me avisar deste item</button>
+ ${x.ev.length||x.pc?`<p class="cx pcd">${x.pc?`<b class="${PC[x.pc][1]}">${PC[x.pc][0]}</b><br>`:''}${x.ev.length?`${nf(x.ev.length)} negócio${x.ev.length>1?'s':''} ${emD(x)}${x.sq>x.ev.length?` (${nf(x.sq)} unidades)`:''}, por cerca de ${val(x.su,x.m)}${x.sh==null?'':`. Costuma sair em ${horas(x.sh)}`}.`:`Nenhum negócio ${emD(x)}.`}</p>`:''}
+ <div class="bts"><button class="bt" id="avi">Me avisar deste item</button>${x.m===1&&x.n?'<a class="bt b2" id="cmp" href="https://app.reforged.com.br/#loja" target="_blank" rel="noopener">Comprar no @celular</a>':''}</div>${x.m===1&&x.n?'<p class="nt" id="cmn">Abre o app oficial e copia o nome para você colar na busca.</p>':x.n?'<p class="nt">Anúncio em GP só dá para comprar dentro do jogo.</p>':''}
  <h3>Preço por dia</h3>${grafico(ds,x.m)}
  ${L.length?`<h3>Anúncios agora</h3>${L.map(a=>`<div class="li"><span><b>${val(a.un,x.m)}</b> ${tag(a.sel)}<small>${[det(a),ha(a.criado),a.d!=null?a.d>=.01?pct(a.d)+' abaixo da média':a.d<=-.01?pct(a.d)+' acima da média':'na média':''].filter(Boolean).join(' · ')}</small></span><span class="pr"><small>${a.qtd>1?'total '+val(a.un*a.qtd,x.m):''}</small></span></div>`).join('')}`:''}
  ${F.length?`<h3>Saíram há pouco</h3>${F.map(a=>`<div class="li"><span><b>${val(a.un,x.m)}</b><small>${[det(a),ha(a.saiu)].filter(Boolean).join(' · ')}</small></span></div>`).join('')}`:''}</div>`;
- $('dg').showModal();$('dg').scrollTop=0;$('fx').onclick=()=>$('dg').close();$('avi').onclick=()=>{$('dg').close();rasc={termo:x.nome,moeda:x.m};aba='av';guarda.set('aba',aba);pinta();scrollTo(0,0)};
+ $('dg').showModal();$('dg').scrollTop=0;$('fx').onclick=()=>$('dg').close();if($('cmp'))$('cmp').onclick=()=>{navigator.clipboard?.writeText(x.nome).then(()=>{if($('cmn'))$('cmn').textContent='Nome copiado: '+x.nome}).catch(()=>{})};$('avi').onclick=()=>{$('dg').close();rasc={termo:x.nome,moeda:x.m};aba='av';guarda.set('aba',aba);pinta();scrollTo(0,0)};
  const g=$('gf');if(g){const W=g.viewBox.baseVal.width,t0=Date.parse(ds[0].dia),t1=Date.parse(ds[ds.length-1].dia),hi=Math.max(...ds.map(d=>d.ma)),lo=Math.min(...ds.map(d=>d.mi)),pad=(hi-lo)*.08||hi*.1,a=Math.max(0,lo-pad),b=hi+pad;
   g.onpointermove=g.onpointerdown=e=>{const r=g.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,X=d=>62+(Date.parse(d.dia)-t0)/(t1-t0)*(W-76),d=ds.reduce((m,d)=>Math.abs(X(d)-px)<Math.abs(X(m)-px)?d:m),c=$('gc');c.hidden=false;c.removeAttribute('hidden');c.children[0].setAttribute('x1',X(d));c.children[0].setAttribute('x2',X(d));c.children[1].setAttribute('cx',X(d));c.children[1].setAttribute('cy',12+(b-d.me)/(b-a)*180);
    $('gd').textContent=`${d.dia.slice(8)}/${d.dia.slice(5,7)}: média ${val(d.me,x.m)}, de ${val(d.mi,x.m)} a ${val(d.ma,x.m)}, ${d.n} anúncio${d.n===1?'':'s'}`}}}
