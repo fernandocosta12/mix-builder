@@ -168,7 +168,7 @@ async function carrega(){if(!K||!K.tk){if(!porta)trava('entrar');return}try{cons
   if(j.erro==='sessao'){saiuK();return}if(j.erro){if(porta!=='codigo'||j.erro==='venceu')trava('codigo',j.erro==='venceu'?`Seu acesso venceu em ${dataL(j.ate)}. Digite um código novo para continuar.`:'');return}
   if(porta){porta='';$('ct').innerHTML=''}document.body.classList.remove('fora');$('cta').hidden=false;if(cheio){dias=j.dias;tDias=Date.now()}else j.dias=dias;D=j;V=calcula(D);for(const x of[...V.A,...V.G.values()])x.busca=limpa(x.nome);
   if(!D.coleta){$('st').textContent='Sem dados ainda';$('ct').innerHTML=vazio('Esperando a primeira coleta','Os preços aparecem aqui assim que o Coletor ler o Mercado.');$('res').innerHTML='';return}
-  const v=D.agora-D.coleta;$('st').innerHTML=`Atualizado ${ha(D.coleta)}${v>1500?'<br>Coletor parado':''}`;pinta();deHash()}
+  const v=D.agora-D.coleta;$('st').innerHTML=`Atualizado <span style="white-space:nowrap">${ha(D.coleta)}</span>${v>1500?'<br>Coletor parado':''}`;pinta();deHash()}
  catch(e){$('st').textContent=D?'Sem conexão agora':'Não carregou';if(!D&&!porta)$('ct').innerHTML=vazio('Não consegui carregar os preços','Confira a internet e abra de novo.')}}
 function deHash(){const m=/^#i=(.+)$/.exec(location.hash);if(!m||!V)return;try{history.replaceState(null,'',location.pathname);const k=decodeURIComponent(m[1]);if($('dg').open)$('dg').close();abre(k)}catch(e){}}
 addEventListener('hashchange',()=>carrega());
