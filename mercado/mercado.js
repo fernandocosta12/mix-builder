@@ -26,7 +26,7 @@ function calcula(j){const G=new Map,hoje=j.agora;
 /* compara com a média dos outros iguais (ativos e os que saíram em 14 dias); core só com nível parecido; preço absurdo não entra na média.
    A mesma conta existe no banco (mercado.desconto), que decide as notificações */
 function avalia(a,x){const p=[...x.on,...x.off].filter(b=>b!==a&&(!a.core||Math.abs(b.nivel-a.nivel)<=5)).map(b=>b.un);if(p.length<2)return;
- const m=medi(p),u=p.filter(v=>v>=m/3&&v<=m*3);if(!u.length)return;a.base=u.length;a.ref=u.reduce((s,v)=>s+v,0)/u.length;a.d=1-a.un/a.ref;
+ const m=medi(p),u=p.filter(v=>v>=m/3&&v<=m*3);if(u.length<2)return;a.base=u.length;a.ref=u.reduce((s,v)=>s+v,0)/u.length;a.d=1-a.un/a.ref;
  const obs=x.te!=null&&x.te<=-.1?`O preço vem caindo ${pct(x.te)}, pode baixar mais.`:x.sai7?`${x.sai7} ${x.sai7>1?'saíram':'saiu'} em 7 dias.`:'';
  a.sel=a.d>=.9?['Confira','av','Muito fora do normal. Pode ser engano de quem anunciou.']:a.d>=.395?['Muito barato','bom',obs]:a.d>=.2?['Barato','bom',obs]:a.d>=.05?['Abaixo da média','mt',obs]:a.d<=-.5?['Caro','ruim','']:null}
 
